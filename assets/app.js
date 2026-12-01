@@ -1,4 +1,4 @@
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 30;
 
 const state = {
   catalog: null,
@@ -8,15 +8,15 @@ const state = {
   industry: '',
   style: '',
   theme: '',
-  photoFilter: 'all', // 'all' | 'photo' | 'pending'
+  sort: 'featured',
   activeDemoKey: null,
-  viewport: 'desktop', // 'desktop' | 'tablet' | 'mobile'
+  viewport: 'desktop',
 };
 
 const VIEWPORTS = {
-  desktop: { width: 1440, height: 900, label: 'Desktop 1440px' },
-  tablet: { width: 768, height: 1024, label: 'Tablet 768px' },
-  mobile: { width: 390, height: 844, label: 'Mobile 390px' },
+  desktop: { width: 1440, height: 900, label: '1440px' },
+  tablet: { width: 768, height: 1024, label: '768px' },
+  mobile: { width: 390, height: 844, label: '390px' },
 };
 
 function el(tag, attrs = {}, children = []) {
@@ -47,31 +47,33 @@ function initEmbedMode() {
   }
 }
 
-function attachDragSafeBackdrop(dialog, onDismiss) {
-  dialog.setAttribute('closedby', 'closerequest');
-  if ('closedBy' in dialog) {
-    try {
-      dialog.closedBy = 'closerequest';
-    } catch {
-      // Ignore if unsupported.
-    }
-  }
-  let downOutside = false;
+/* Progressive light-dismiss fallback only where native <dialog closedby="any"> is unsupported */
+function installDialogLightDismissFallback(dialog) {
+  if ('closedBy' in HTMLDialogElement.prototype) return;
   const isOutside = (ev) => {
     const r = dialog.getBoundingClientRect();
     return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
   };
+  let pressedOutside = false;
   dialog.addEventListener('pointerdown', (ev) => {
-    downOutside = dialog.open && isOutside(ev);
+    pressedOutside = dialog.open && isOutside(ev);
   });
   dialog.addEventListener('pointerup', (ev) => {
-    if (dialog.open && downOutside && isOutside(ev)) {
-      downOutside = false;
-      onDismiss();
+    if (dialog.open && pressedOutside && isOutside(ev)) {
+      pressedOutside = false;
+      dialog.close();
     } else {
-      downOutside = false;
+      pressedOutside = false;
     }
   });
+}
+
+function secondaryFilterCount() {
+  let count = 0;
+  if (state.style) count += 1;
+  if (state.theme) count += 1;
+  if (state.sort !== 'featured') count += 1;
+  return count;
 }
 
 function applyFilters() {
@@ -79,27 +81,22 @@ function applyFilters() {
   const needle = state.search.trim().toLowerCase();
   const terms = needle ? needle.split(/\s+/).filter(Boolean) : [];
 
-  state.filtered = demos.filter((d) => {
+  const filtered = demos.filter((d) => {
     if (state.industry && d.domain !== state.industry) return false;
     if (state.style && d.style !== state.style) return false;
     if (state.theme && d.theme !== state.theme) return false;
-    if (state.photoFilter === 'photo' && !d.hasPhotos) return false;
-    if (state.photoFilter === 'pending' && d.hasPhotos) return false;
     if (terms.length > 0) {
       const hay = [
         d.title,
         d.brandName,
+        d.cardLabel,
         d.tagline,
         d.domain,
         d.industryLabel,
         d.style,
         d.styleLabel,
-        d.prototype,
-        d.stack,
         d.theme,
-        d.displayFont,
         ...(d.tags ?? []),
-        ...(d.highlights ?? []),
       ]
         .join(' ')
         .toLowerCase();
@@ -108,6 +105,11 @@ function applyFilters() {
     return true;
   });
 
+  if (state.sort === 'title-asc') {
+    filtered.sort((a, b) => a.title.localeCompare(b.title));
+  }
+
+  state.filtered = filtered;
   const pageCount = Math.max(1, Math.ceil(state.filtered.length / PAGE_SIZE));
   if (state.page > pageCount) state.page = 1;
   renderAll();
@@ -119,50 +121,93 @@ function pageWindow(current, count) {
   return Array.from({ length: 5 }, (_, i) => start + i);
 }
 
-function renderIndustryChips() {
-  const container = document.getElementById('industry-chips');
-  if (!container || !state.catalog) return;
-  container.replaceChildren();
+function renderFilterIndicators() {
+  const badge = document.getElementById('filters-badge');
+  const activeBar = document.getElementById('active-filters');
+  const activeChips = document.getElementById('active-chips');
+  if (!badge || !activeBar || !activeChips || !state.catalog) return;
 
-  const allChip = el('button', {
-    type: 'button',
-    class: 'df-chip',
-    'aria-pressed': String(state.industry === ''),
-    text: `All 32 (${state.catalog.totalDemos})`,
-    onClick: () => {
-      state.industry = '';
-      state.page = 1;
-      document.getElementById('filter-industry').value = '';
-      applyFilters();
-    },
-  });
-  container.appendChild(allChip);
+  const secCount = secondaryFilterCount();
+  badge.hidden = secCount === 0;
+  badge.textContent = String(secCount);
 
-  for (const ind of state.catalog.industries) {
-    container.appendChild(
-      el('button', {
-        type: 'button',
-        class: 'df-chip',
-        'aria-pressed': String(state.industry === ind.slug),
-        text: `${ind.label} (${ind.count})`,
-        onClick: () => {
-          state.industry = state.industry === ind.slug ? '' : ind.slug;
-          state.page = 1;
-          document.getElementById('filter-industry').value = state.industry;
-          applyFilters();
+  const chips = [];
+  if (state.search.trim()) {
+    chips.push({
+      label: `Search: “${state.search.trim()}”`,
+      clear: () => {
+        state.search = '';
+        document.getElementById('filter-search').value = '';
+      },
+    });
+  }
+  if (state.industry) {
+    const ind = state.catalog.industries.find((x) => x.slug === state.industry);
+    chips.push({
+      label: ind ? ind.label : state.industry,
+      clear: () => {
+        state.industry = '';
+        document.getElementById('filter-industry').value = '';
+      },
+    });
+  }
+  if (state.style) {
+    const st = state.catalog.styles.find((x) => x.slug === state.style);
+    chips.push({
+      label: st ? st.label : state.style,
+      clear: () => {
+        state.style = '';
+        document.getElementById('filter-style').value = '';
+      },
+    });
+  }
+  if (state.theme) {
+    const themeLabel = state.theme.charAt(0).toUpperCase() + state.theme.slice(1);
+    chips.push({
+      label: `${themeLabel} theme`,
+      clear: () => {
+        state.theme = '';
+        document.getElementById('filter-theme').value = '';
+      },
+    });
+  }
+  if (state.sort !== 'featured') {
+    chips.push({
+      label: 'Sorted A–Z',
+      clear: () => {
+        state.sort = 'featured';
+        document.getElementById('filter-sort').value = 'featured';
+      },
+    });
+  }
+
+  activeChips.replaceChildren();
+  activeBar.hidden = chips.length === 0;
+  for (const chip of chips) {
+    activeChips.appendChild(
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'df-chip',
+          'aria-label': `Remove filter ${chip.label}`,
+          onClick: () => {
+            chip.clear();
+            state.page = 1;
+            applyFilters();
+          },
         },
-      }),
+        [chip.label, el('span', { 'aria-hidden': 'true', text: '×' })],
+      ),
     );
   }
 }
 
-function renderPhotoToggles() {
-  for (const btn of document.querySelectorAll('[data-photo-filter]')) {
-    const val = btn.getAttribute('data-photo-filter');
-    const active = state.photoFilter === val;
-    btn.classList.toggle('df-btn--active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  }
+function cardCategoryLabel(demo) {
+  if (demo.cardLabel && demo.cardLabel.trim()) return demo.cardLabel.trim();
+  const tagWords = (demo.tagline || '').trim().split(/\s+/).filter(Boolean);
+  if (tagWords.length > 0 && tagWords.length <= 6) return demo.tagline.trim();
+  return demo.industryLabel || demo.domain;
 }
 
 function renderGrid() {
@@ -172,10 +217,13 @@ function renderGrid() {
   const pager = document.getElementById('catalog-pager');
   if (!grid || !empty || !countEl || !pager || !state.catalog) return;
 
-  countEl.textContent = `Showing ${state.filtered.length} of ${state.catalog.totalDemos} live previews`;
+  const total = state.catalog.totalDemos;
+  const shown = state.filtered.length;
+  countEl.textContent = shown === total ? `${total} demos` : `${shown} of ${total} demos`;
+
   grid.replaceChildren();
 
-  if (state.filtered.length === 0) {
+  if (shown === 0) {
     grid.hidden = true;
     pager.hidden = true;
     empty.hidden = false;
@@ -185,114 +233,66 @@ function renderGrid() {
   grid.hidden = false;
   empty.hidden = true;
 
-  const pageCount = Math.max(1, Math.ceil(state.filtered.length / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(shown / PAGE_SIZE));
   const startIdx = (state.page - 1) * PAGE_SIZE;
   const items = state.filtered.slice(startIdx, startIdx + PAGE_SIZE);
 
   for (let idx = 0; idx < items.length; idx += 1) {
     const demo = items[idx];
-    const thumbImg = el('img', {
+    const labelText = cardCategoryLabel(demo);
+
+    const imgAttrs = {
       class: 'df-card-thumb',
       src: `./catalog-cards/${demo.domain}/${demo.id}.webp`,
-      alt: `${demo.brandName} desktop preview — ${demo.styleLabel}`,
+      alt: `${demo.title} — ${labelText}`,
       width: 720,
       height: 450,
-      ...(idx < 2 ? { fetchpriority: 'high' } : { loading: 'lazy', decoding: 'async' }),
+    };
+    if (idx < 2) {
+      imgAttrs.fetchpriority = 'high';
+    } else {
+      imgAttrs.loading = 'lazy';
+      imgAttrs.decoding = 'async';
+    }
+
+    const triggerBtn = el('button', {
+      type: 'button',
+      class: 'df-card-trigger',
+      text: demo.title,
+      'aria-label': `Preview ${demo.title}`,
+      onClick: () => openStudio(demo.demoKey),
     });
 
-    const thumbBtn = el(
-      'button',
-      {
-        type: 'button',
-        class: 'df-card-thumb-btn',
-        'aria-label': `Open live Preview Studio for ${demo.title}`,
-        onClick: () => openStudio(demo.demoKey),
-      },
-      [
-        thumbImg,
-        el('span', {
-          class: demo.hasPhotos ? 'df-photo-tag' : 'df-photo-tag df-photo-tag--pending',
-          text: demo.hasPhotos ? 'Bespoke WebP' : 'Tier-3 Queued',
-        }),
-      ],
-    );
-
-    const swatches = el(
-      'div',
-      { class: 'df-swatches', 'aria-label': `Color palette for ${demo.title}` },
-      (demo.colors ?? []).slice(0, 6).map((hex) =>
-        el('div', { class: 'df-swatch', title: hex }, [
-          el('div', { class: 'df-swatch-box', style: { backgroundColor: hex } }),
-          el('p', { class: 'df-swatch-hex', text: hex }),
+    const card = el('article', { class: 'df-card' }, [
+      el('img', imgAttrs),
+      el('div', { class: 'df-card-foot' }, [
+        el('div', { class: 'df-card-text' }, [
+          el('h3', { class: 'df-card-title' }, [triggerBtn]),
+          el('p', { class: 'df-card-label', text: labelText }),
         ]),
-      ),
-    );
-
-    const tokenBand = el('div', { class: 'df-token-band' }, [
-      el('div', { class: 'df-meta-row' }, [
-        el('span', { class: 'df-tags-inline' }, [
-          el('span', { class: 'df-badge-dark', text: demo.industryLabel }),
-          el('span', { class: 'df-badge-light', text: demo.styleLabel }),
-          el('span', { class: 'df-badge-light', text: demo.stack }),
-        ]),
-        el('span', { text: `${demo.theme} · Proto ${demo.prototypeCode}` }),
-      ]),
-      swatches,
-    ]);
-
-    const body = el('div', { class: 'df-card-body' }, [
-      el('p', { class: 'df-card-brand', text: `${demo.brandName} · ${demo.prototype}` }),
-      el('h3', { class: 'df-card-title' }, [
-        el('button', {
-          type: 'button',
-          class: 'df-card-title-btn',
-          text: demo.title,
-          onClick: () => openStudio(demo.demoKey),
-        }),
-      ]),
-      el('p', { class: 'df-card-tagline', text: demo.tagline }),
-      el(
-        'ul',
-        { class: 'df-highlights' },
-        (demo.highlights ?? []).map((hl) =>
-          el('li', {}, [el('span', { class: 'df-bullet', 'aria-hidden': 'true' }), el('span', { text: hl })]),
-        ),
-      ),
-      el('div', { class: 'df-card-meta-foot' }, [
-        el('span', { text: `Display: ${demo.displayFont}` }),
-        el('span', { text: `${demo.domain}/${demo.id}` }),
-      ]),
-      el('div', { class: 'df-card-actions' }, [
-        el('button', {
-          type: 'button',
-          class: 'df-btn df-btn--primary',
-          text: 'Preview Studio',
-          onClick: () => openStudio(demo.demoKey),
-        }),
-        el('a', {
-          class: 'df-btn',
-          href: `./previews/${demo.domain}/${demo.id}/index.html`,
-          target: '_blank',
-          rel: 'noopener noreferrer',
-          text: 'Open Fullscreen ↗',
-        }),
+        el('span', { class: 'df-card-cue', 'aria-hidden': 'true', text: 'Preview' }),
       ]),
     ]);
 
-    grid.appendChild(el('article', { class: 'df-card' }, [thumbBtn, tokenBand, body]));
+    grid.appendChild(card);
   }
 
   // Pagination
+  if (pageCount <= 1) {
+    pager.hidden = true;
+    return;
+  }
+
   pager.hidden = false;
   const status = document.getElementById('pager-status');
   const pagesWrap = document.getElementById('pager-pages');
-  status.textContent = `Page ${state.page} of ${pageCount} · ${startIdx + 1}–${startIdx + items.length} of ${state.filtered.length}`;
+  status.textContent = `Page ${state.page} of ${pageCount} · ${startIdx + 1}–${startIdx + items.length} of ${shown}`;
   pagesWrap.replaceChildren();
 
   const goPage = (p) => {
     state.page = p;
     renderGrid();
-    document.getElementById('catalog-section')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   pagesWrap.appendChild(
@@ -329,8 +329,7 @@ function renderGrid() {
 }
 
 function renderAll() {
-  renderIndustryChips();
-  renderPhotoToggles();
+  renderFilterIndicators();
   renderGrid();
 }
 
@@ -341,8 +340,8 @@ function sizeStudioFrame() {
   if (!stage || !shell || !iframe) return;
 
   const spec = VIEWPORTS[state.viewport] ?? VIEWPORTS.desktop;
-  const availW = Math.max(320, stage.clientWidth - 28);
-  const availH = Math.max(420, stage.clientHeight - 28);
+  const availW = Math.max(300, stage.clientWidth - 24);
+  const availH = Math.max(400, stage.clientHeight - 24);
   const scale = Math.min(1, availW / spec.width);
 
   iframe.style.width = `${spec.width}px`;
@@ -351,43 +350,30 @@ function sizeStudioFrame() {
   shell.style.height = iframe.style.height;
   shell.style.transform = scale < 1 ? `scale(${scale.toFixed(4)})` : 'none';
   shell.style.marginBottom =
-    scale < 1 ? `${Math.round((parseFloat(iframe.style.height) * (scale - 1)))}px` : '0px';
+    scale < 1 ? `${Math.round(parseFloat(iframe.style.height) * (scale - 1))}px` : '0px';
 
   const vpLabel = document.getElementById('studio-vp-status');
   if (vpLabel) {
-    vpLabel.textContent =
-      scale < 1 ? `${spec.label} (scaled ${Math.round(scale * 100)}% to fit)` : spec.label;
+    vpLabel.textContent = scale < 1 ? `${spec.label} (${Math.round(scale * 100)}%)` : spec.label;
   }
 }
 
 function openStudio(demoKey) {
   const list = state.filtered.length > 0 ? state.filtered : (state.catalog?.demos ?? []);
-  const demo =
-    state.catalog?.demos.find((d) => d.demoKey === demoKey) ?? list[0];
+  const demo = state.catalog?.demos.find((d) => d.demoKey === demoKey) ?? list[0];
   if (!demo) return;
 
   state.activeDemoKey = demo.demoKey;
   const dialog = document.getElementById('studio-dialog');
-  const kicker = document.getElementById('studio-kicker');
   const title = document.getElementById('studio-title');
   const iframe = document.getElementById('studio-iframe');
   const openTab = document.getElementById('studio-open-tab');
-  const swatches = document.getElementById('studio-swatches');
-  const metaFoot = document.getElementById('studio-meta-foot');
 
   const previewUrl = `./previews/${demo.domain}/${demo.id}/index.html`;
-  kicker.textContent = `${demo.industryLabel} · ${demo.styleLabel} · ${demo.stack} · ${demo.theme}`;
-  title.textContent = `${demo.title} — ${demo.brandName}`;
+  title.textContent = demo.title;
   openTab.href = previewUrl;
-  iframe.title = `${demo.title} live sandboxed preview`;
+  iframe.title = `${demo.title} live preview`;
   iframe.src = previewUrl;
-
-  swatches.replaceChildren(
-    ...(demo.colors ?? []).slice(0, 6).map((hex) =>
-      el('span', { class: 'df-mini-swatch', title: hex, style: { backgroundColor: hex } }),
-    ),
-  );
-  metaFoot.textContent = `Display: ${demo.displayFont} · ${demo.hasPhotos ? 'Bespoke WebP Photography' : 'Tier-3 Photography Queued'}`;
 
   for (const btn of document.querySelectorAll('[data-vp]')) {
     const active = btn.getAttribute('data-vp') === state.viewport;
@@ -398,7 +384,7 @@ function openStudio(demoKey) {
   try {
     window.history.replaceState(null, '', `#demo=${demo.demoKey}`);
   } catch {
-    // Ignore in restricted sandboxes.
+    // Ignore in restricted embed sandboxes.
   }
 
   if (!dialog.open) dialog.showModal();
@@ -407,15 +393,7 @@ function openStudio(demoKey) {
 
 function closeStudio() {
   const dialog = document.getElementById('studio-dialog');
-  const iframe = document.getElementById('studio-iframe');
-  state.activeDemoKey = null;
-  if (iframe) iframe.src = 'about:blank';
   if (dialog?.open) dialog.close();
-  try {
-    window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  } catch {
-    // Ignore in restricted sandboxes.
-  }
 }
 
 function stepStudio(delta) {
@@ -432,14 +410,6 @@ async function boot() {
   if (!res.ok) throw new Error(`Failed to load catalog (${res.status})`);
   state.catalog = await res.json();
 
-  document.getElementById('kpi-total').textContent = String(state.catalog.totalDemos);
-  document.getElementById('kpi-photos').textContent = String(state.catalog.photographedDemos);
-  document.getElementById('kpi-industries').textContent = String(state.catalog.industries.length);
-  document.getElementById('btn-photo-all').textContent = `All (${state.catalog.totalDemos})`;
-  document.getElementById('btn-photo-yes').textContent = `Bespoke WebP (${state.catalog.photographedDemos})`;
-  document.getElementById('btn-photo-pending').textContent = `Tier-3 Queued (${state.catalog.totalDemos - state.catalog.photographedDemos})`;
-
-  // Populate dropdowns
   const indSelect = document.getElementById('filter-industry');
   for (const ind of state.catalog.industries) {
     indSelect.appendChild(el('option', { value: ind.slug, text: `${ind.label} (${ind.count})` }));
@@ -448,6 +418,14 @@ async function boot() {
   for (const st of state.catalog.styles) {
     styleSelect.appendChild(el('option', { value: st.slug, text: `${st.label} (${st.count})` }));
   }
+
+  const filterBtn = document.getElementById('btn-filters');
+  const drawer = document.getElementById('secondary-filters');
+  filterBtn.addEventListener('click', () => {
+    const expanded = filterBtn.getAttribute('aria-expanded') === 'true';
+    filterBtn.setAttribute('aria-expanded', String(!expanded));
+    drawer.hidden = expanded;
+  });
 
   document.getElementById('filter-search').addEventListener('input', (e) => {
     state.search = e.target.value;
@@ -469,58 +447,61 @@ async function boot() {
     state.page = 1;
     applyFilters();
   });
-
-  for (const btn of document.querySelectorAll('[data-photo-filter]')) {
-    btn.addEventListener('click', () => {
-      state.photoFilter = btn.getAttribute('data-photo-filter');
-      state.page = 1;
-      applyFilters();
-    });
-  }
+  document.getElementById('filter-sort').addEventListener('change', (e) => {
+    state.sort = e.target.value;
+    state.page = 1;
+    applyFilters();
+  });
 
   const resetAll = () => {
     state.search = '';
     state.industry = '';
     state.style = '';
     state.theme = '';
-    state.photoFilter = 'all';
+    state.sort = 'featured';
     state.page = 1;
     document.getElementById('filter-search').value = '';
     indSelect.value = '';
     styleSelect.value = '';
     document.getElementById('filter-theme').value = '';
+    document.getElementById('filter-sort').value = 'featured';
     applyFilters();
   };
   document.getElementById('btn-reset').addEventListener('click', resetAll);
+  document.getElementById('btn-drawer-reset').addEventListener('click', resetAll);
   document.getElementById('btn-empty-reset').addEventListener('click', resetAll);
 
-  // Studio dialog wiring
+  // Studio dialog wiring (native closedby="any" + fallback)
   const dialog = document.getElementById('studio-dialog');
-  attachDragSafeBackdrop(dialog, closeStudio);
+  installDialogLightDismissFallback(dialog);
   dialog.addEventListener('close', () => {
-    if (!dialog.open) {
-      const iframe = document.getElementById('studio-iframe');
-      if (iframe) iframe.src = 'about:blank';
-      state.activeDemoKey = null;
+    dialog.returnValue = '';
+    const iframe = document.getElementById('studio-iframe');
+    if (iframe) iframe.src = 'about:blank';
+    state.activeDemoKey = null;
+    try {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {
+      // Ignore in restricted embed sandboxes.
     }
   });
+
   document.getElementById('studio-close').addEventListener('click', closeStudio);
   document.getElementById('studio-prev').addEventListener('click', () => stepStudio(-1));
   document.getElementById('studio-next').addEventListener('click', () => stepStudio(1));
   document.getElementById('studio-copy-link').addEventListener('click', async () => {
     const btn = document.getElementById('studio-copy-link');
-    const url = window.location.href;
     try {
-      await navigator.clipboard.writeText(url);
-      btn.textContent = 'Copied ✓';
+      await navigator.clipboard.writeText(window.location.href);
+      btn.textContent = 'Copied';
       setTimeout(() => {
-        btn.textContent = 'Copy Link';
-      }, 1600);
+        btn.textContent = 'Share link';
+      }, 1500);
     } catch {
-      btn.textContent = 'URL in Bar';
+      btn.textContent = 'Link ready';
       setTimeout(() => {
-        btn.textContent = 'Copy Link';
-      }, 1600);
+        btn.textContent = 'Share link';
+      }, 1500);
     }
   });
 
@@ -541,7 +522,6 @@ async function boot() {
 
   applyFilters();
 
-  // Support #demo=domain/id deep link
   const hash = window.location.hash;
   if (hash.startsWith('#demo=')) {
     const key = decodeURIComponent(hash.slice('#demo='.length));
@@ -553,5 +533,5 @@ async function boot() {
 
 boot().catch((err) => {
   const countEl = document.getElementById('catalog-count');
-  if (countEl) countEl.textContent = `Preview catalog failed to load: ${err.message}`;
+  if (countEl) countEl.textContent = `Catalog failed to load: ${err.message}`;
 });

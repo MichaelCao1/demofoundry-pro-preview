@@ -3,195 +3,171 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DemoFoundry Pro — Live Static Preview Gallery (153 Demos)</title>
+    <title>DemoFoundry Pro — Website Demos</title>
     <meta
       name="description"
-      content="Compiled static preview gallery for DemoFoundry Pro across 32 industries and 153 interactive web demos. Read-only showcase with zero source code or archive downloads."
+      content="Browse 153 interactive website demos across 32 industries. Preview any site live at desktop, tablet, or mobile widths."
     />
     <link rel="icon" href="./favicon.ico" />
+    <link
+      rel="preload"
+      href="./assets/fonts/google-sans-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="./assets/app.css" />
   </head>
   <body>
-    <a class="df-skip" href="#main-content">Skip to catalog</a>
+    <a class="df-skip" href="#catalog-grid">Skip to website demos</a>
 
     <header class="df-header">
       <div class="df-wrap df-header-inner">
-        <a class="df-brand" href="./">
-          <span class="df-brand-title">DemoFoundry Pro</span>
-          <span class="df-brand-badge">Static Preview</span>
-        </a>
-        <div class="df-header-meta">
-          <span class="df-pill">32 Industries · 153 Live Demos</span>
-          <span class="df-pill">Read-Only · Zero Source / ZIP</span>
-        </div>
+        <a class="df-brand" href="./">DemoFoundry Pro</a>
       </div>
     </header>
 
-    <main id="main-content">
-      <section class="df-hero" aria-labelledby="hero-title">
-        <div class="df-wrap">
-          <div class="df-hero-grid">
-            <div>
-              <p class="df-kicker">Compiled Front-End Showcase · Embed-Ready for Google Sites</p>
-              <h1 id="hero-title" class="df-h1">
-                153 Production Web Demos, Live &amp; Interactive.
-              </h1>
-              <p class="df-hero-dek">
-                Explore every compiled DemoFoundry Pro front-end preview across 32 industries and 11 visual styles. Open any desk inside the sandboxed 1440 / 768 / 390 Preview Studio or launch it fullscreen in a new tab.
-              </p>
-            </div>
-
-            <div class="df-telemetry">
-              <p class="df-telemetry-title">Live Showcase Telemetry</p>
-              <dl class="df-kpi-grid">
-                <div class="df-kpi">
-                  <dt>Live Demos</dt>
-                  <dd><span id="kpi-total">153</span><span class="df-kpi-sub">/153</span></dd>
-                </div>
-                <div class="df-kpi df-kpi--accent">
-                  <dt>Bespoke WebP</dt>
-                  <dd><span id="kpi-photos">127</span><span class="df-kpi-sub">/153</span></dd>
-                </div>
-                <div class="df-kpi">
-                  <dt>Industries</dt>
-                  <dd><span id="kpi-industries">32</span><span class="df-kpi-sub"> canonical</span></dd>
-                </div>
-                <div class="df-kpi">
-                  <dt>Exposure</dt>
-                  <dd style="font-size: 0.92rem; text-transform: uppercase">Preview Only</dd>
-                </div>
-              </dl>
-            </div>
+    <main id="main-content" class="df-main">
+      <section class="df-wrap df-catalog" aria-labelledby="catalog-heading">
+        <div class="df-toolbar">
+          <div class="df-title-group">
+            <h1 id="catalog-heading" class="df-h1">Website demos</h1>
+            <p id="catalog-count" class="df-count" aria-live="polite">Loading…</p>
           </div>
 
-          <div class="df-industry-strip" aria-label="Quick industry filter">
-            <div class="df-industry-head">
-              <strong>32 Canonical Industries — Click to Filter</strong>
-              <span>Compiled Static Bundles Only</span>
-            </div>
-            <div id="industry-chips" class="df-industry-chips"></div>
+          <div class="df-controls" role="search" aria-label="Filter website demos">
+            <label class="df-sr-only" for="filter-search">Search demos</label>
+            <input
+              id="filter-search"
+              class="df-input df-search"
+              type="search"
+              placeholder="Search demos…"
+              autocomplete="off"
+            />
+
+            <label class="df-sr-only" for="filter-industry">Industry</label>
+            <select id="filter-industry" class="df-select df-industry">
+              <option value="">All industries</option>
+            </select>
+
+            <button
+              id="btn-filters"
+              type="button"
+              class="df-btn df-btn--subtle"
+              aria-expanded="false"
+              aria-controls="secondary-filters"
+            >
+              <span>Filters</span>
+              <span id="filters-badge" class="df-badge" hidden>0</span>
+            </button>
           </div>
         </div>
-      </section>
 
-      <section id="catalog-section" class="df-catalog" aria-labelledby="catalog-heading">
-        <div class="df-wrap">
-          <div class="df-section-head">
-            <div>
-              <p class="df-kicker">Real 720×450 WebP Thumbnails · Instant Multi-Facet Discovery</p>
-              <h2 id="catalog-heading" class="df-h2">Interactive Demo Gallery</h2>
-            </div>
-            <p id="catalog-count" class="df-count" aria-live="polite">Loading catalog…</p>
-          </div>
-
-          <div class="df-filters">
-            <div class="df-filter-grid">
-              <div class="df-field">
-                <label for="filter-search">Search Demos</label>
-                <input
-                  id="filter-search"
-                  class="df-input"
-                  type="search"
-                  placeholder="Brand, industry, style, font, stack…"
-                />
-              </div>
-
-              <div class="df-field">
-                <label for="filter-industry">Industry</label>
-                <select id="filter-industry" class="df-select">
-                  <option value="">All 32 Industries</option>
-                </select>
-              </div>
-
-              <div class="df-field">
-                <label for="filter-style">Visual Style</label>
-                <select id="filter-style" class="df-select">
-                  <option value="">All 11 Styles</option>
-                </select>
-              </div>
-
-              <div class="df-field">
-                <label for="filter-theme">Theme</label>
-                <select id="filter-theme" class="df-select">
-                  <option value="">All Themes</option>
-                  <option value="light">Light</option>
-                  <option value="dark">Dark</option>
-                  <option value="hybrid">Hybrid</option>
-                </select>
-              </div>
-
-              <div class="df-field" style="justify-content: flex-end">
-                <label aria-hidden="true">&nbsp;</label>
-                <button id="btn-reset" type="button" class="df-btn">Reset Filters</button>
-              </div>
+        <div id="secondary-filters" class="df-drawer" hidden>
+          <div class="df-drawer-grid">
+            <div class="df-field">
+              <label for="filter-style">Visual style</label>
+              <select id="filter-style" class="df-select">
+                <option value="">All styles</option>
+              </select>
             </div>
 
-            <div class="df-filter-footer">
-              <div class="df-seg" role="group" aria-label="Photography status filter">
-                <button id="btn-photo-all" type="button" class="df-btn df-btn--active" data-photo-filter="all" aria-pressed="true">
-                  All (153)
-                </button>
-                <button id="btn-photo-yes" type="button" class="df-btn" data-photo-filter="photo" aria-pressed="false">
-                  Bespoke WebP (127)
-                </button>
-                <button id="btn-photo-pending" type="button" class="df-btn" data-photo-filter="pending" aria-pressed="false">
-                  Tier-3 Queued (26)
-                </button>
-              </div>
-              <span class="df-kicker">Sandboxed iframe previews · Zero external CDN calls</span>
+            <div class="df-field">
+              <label for="filter-theme">Theme</label>
+              <select id="filter-theme" class="df-select">
+                <option value="">All themes</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="hybrid">Hybrid</option>
+              </select>
+            </div>
+
+            <div class="df-field">
+              <label for="filter-sort">Order</label>
+              <select id="filter-sort" class="df-select">
+                <option value="featured">Featured mix</option>
+                <option value="title-asc">Name A–Z</option>
+              </select>
+            </div>
+
+            <div class="df-field df-field--end">
+              <button id="btn-drawer-reset" type="button" class="df-btn df-btn--subtle">
+                Reset filters
+              </button>
             </div>
           </div>
-
-          <div id="catalog-grid" class="df-grid"></div>
-
-          <div id="catalog-empty" class="df-empty" hidden>
-            <p class="df-h2" style="margin-bottom: 0.5rem">No demos match these filters.</p>
-            <p class="df-card-tagline">Clear active filters to inspect all 153 compiled previews.</p>
-            <button id="btn-empty-reset" type="button" class="df-btn df-btn--primary">Reset All Filters</button>
-          </div>
-
-          <nav id="catalog-pager" class="df-pager" aria-label="Gallery pagination" hidden>
-            <p id="pager-status" class="df-count"></p>
-            <div id="pager-pages" class="df-pager-pages"></div>
-          </nav>
         </div>
+
+        <div id="active-filters" class="df-active-bar" hidden>
+          <div id="active-chips" class="df-active-chips"></div>
+          <button id="btn-reset" type="button" class="df-reset-link">Reset all</button>
+        </div>
+
+        <div id="catalog-grid" class="df-grid"></div>
+
+        <div id="catalog-empty" class="df-empty" hidden>
+          <h2 class="df-empty-title">No demos match these filters</h2>
+          <p class="df-empty-copy">Clear active filters to browse all website demos.</p>
+          <button id="btn-empty-reset" type="button" class="df-btn df-btn--primary">
+            Reset filters
+          </button>
+        </div>
+
+        <nav id="catalog-pager" class="df-pager" aria-label="Catalog pages" hidden>
+          <p id="pager-status" class="df-pager-status"></p>
+          <div id="pager-pages" class="df-pager-pages"></div>
+        </nav>
       </section>
     </main>
 
     <footer class="df-footer">
-      <div class="df-wrap df-footer-grid">
-        <div>
-          <strong>DemoFoundry Pro · Preview Edition</strong>
-          Static front-end showcase built from compiled Vite preview artifacts only.
-        </div>
-        <div>
-          <strong>Zero Source &amp; Zero Bundles</strong>
-          No TypeScript/React source code, architecture docs, or downloadable ZIP archives are published in this repository.
-        </div>
-        <div>
-          <strong>Embed Tip (Google Sites)</strong>
-          Insert → Embed → By URL using this GitHub Pages URL (append <code>?embed=1</code> for compact embed framing).
-        </div>
+      <div class="df-wrap df-footer-inner">
+        <span>DemoFoundry Pro · Live interactive website previews</span>
+        <span>Typeface: Google Sans (SIL OFL 1.1)</span>
       </div>
     </footer>
 
-    <dialog id="studio-dialog" class="df-studio" aria-labelledby="studio-title">
+    <dialog id="studio-dialog" class="df-studio" closedby="any" aria-labelledby="studio-title">
       <div class="df-studio-bar">
         <div class="df-studio-ident">
-          <p id="studio-kicker" class="df-studio-kicker"></p>
-          <h2 id="studio-title" class="df-studio-title"></h2>
+          <h1 id="studio-title" class="df-studio-title"></h1>
+          <span id="studio-vp-status" class="df-studio-vp">1440px</span>
         </div>
+
         <div class="df-studio-controls">
-          <button type="button" class="df-btn" data-vp="desktop" aria-pressed="true">1440</button>
-          <button type="button" class="df-btn" data-vp="tablet" aria-pressed="false">768</button>
-          <button type="button" class="df-btn" data-vp="mobile" aria-pressed="false">390</button>
-          <button id="studio-prev" type="button" class="df-btn" aria-label="Previous demo">← Prev</button>
-          <button id="studio-next" type="button" class="df-btn" aria-label="Next demo">Next →</button>
-          <button id="studio-copy-link" type="button" class="df-btn">Copy Link</button>
-          <a id="studio-open-tab" class="df-btn df-btn--primary" href="#" target="_blank" rel="noopener noreferrer">
-            Fullscreen ↗
+          <div class="df-vp-group" role="group" aria-label="Preview viewport size">
+            <button type="button" class="df-btn df-btn--seg" data-vp="desktop" aria-pressed="true">
+              1440
+            </button>
+            <button type="button" class="df-btn df-btn--seg" data-vp="tablet" aria-pressed="false">
+              768
+            </button>
+            <button type="button" class="df-btn df-btn--seg" data-vp="mobile" aria-pressed="false">
+              390
+            </button>
+          </div>
+
+          <button id="studio-prev" type="button" class="df-btn df-btn--subtle" aria-label="Previous demo">
+            Prev
+          </button>
+          <button id="studio-next" type="button" class="df-btn df-btn--subtle" aria-label="Next demo">
+            Next
+          </button>
+          <button id="studio-copy-link" type="button" class="df-btn df-btn--subtle">
+            Share link
+          </button>
+          <a
+            id="studio-open-tab"
+            class="df-btn df-btn--subtle"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            New tab ↗
           </a>
-          <button id="studio-close" type="button" class="df-btn">Close</button>
+          <button id="studio-close" type="button" class="df-btn df-btn--primary" autofocus>
+            Close
+          </button>
         </div>
       </div>
 
@@ -199,18 +175,10 @@
         <div id="studio-frame-shell" class="df-frame-shell">
           <iframe
             id="studio-iframe"
-            title="Live sandboxed demo preview"
+            title="Live demo preview"
             sandbox="allow-scripts allow-forms"
           ></iframe>
         </div>
-      </div>
-
-      <div class="df-studio-foot">
-        <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap">
-          <span id="studio-swatches" class="df-studio-swatches"></span>
-          <span id="studio-meta-foot"></span>
-        </div>
-        <span id="studio-vp-status">Desktop 1440px</span>
       </div>
     </dialog>
 
