@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Vespera Caldera">
+  <rect width="32" height="32" fill="#090807"/>
+  <path d="M7 24 V9 H16.2 C21.2 9 24.4 12 24.4 16.2 C24.4 20.5 21.2 23.2 16.2 23.2 H11.2 V24 Z" fill="none" stroke="#E4B15A" stroke-width="1.5"/>
+  <circle cx="22" cy="8" r="1.4" fill="#F3D7A1"/>
+</svg>

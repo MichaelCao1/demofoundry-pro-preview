@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="Cinderline Circuit is a fabricated night-arena desk for the Emberlane Invitational. Roster, bracket, map veto, and a simulated LAN pass. No payment."
+    />
+    <title>Cinderline Circuit — Emberlane Invitational (Demo)</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230C0B0A'/%3E%3Cpath d='M8 23 L16 9 L24 23' fill='none' stroke='%23E8A45C' stroke-width='2'/%3E%3C/svg%3E" />
+    <style>
+      body { margin: 0; background: #0c0b0a; color: #f7f1e8; font-family: "Source Sans 3", Georgia, "Iowan Old Style", Palatino, serif; }
+      .boot-note { padding: 1.25rem; max-width: 40rem; }
+    </style>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var stored = null;
+        try { stored = localStorage.getItem('cinderline-circuit-motion'); } catch (err) { stored = null; }
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (stored === 'on' || stored === 'off') {
+          root.dataset.motion = stored;
+          root.dataset.motionSource = 'user';
+        } else {
+          root.dataset.motion = reduce ? 'off' : 'on';
+          root.dataset.motionSource = 'system';
+        }
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-DLSRGRwB.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-8wCBPN7-.css">
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <p class="boot-note">The Cinderline desk needs JavaScript for the bracket, the veto, and the pass code. The page does not call a server.</p>
+    </noscript>
+  </body>
+</html>

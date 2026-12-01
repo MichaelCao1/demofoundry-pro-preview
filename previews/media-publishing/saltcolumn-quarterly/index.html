@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-lamp="day">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="The Saltcolumn Quarterly is a fabricated literary and investigative journal. Read openings, filter the issue index, and print a demo subscriber code. No payment is collected."
+    />
+    <title>The Saltcolumn Quarterly — Winter 2026 (Demo)</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <script>
+      try {
+        var raw = localStorage.getItem('saltcolumn-quarterly-demo-v1');
+        var lamp = raw && JSON.parse(raw).lamp;
+        if (lamp === 'night' || lamp === 'day') document.documentElement.dataset.lamp = lamp;
+        else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.dataset.lamp = 'night';
+        }
+      } catch (error) {
+        /* Opaque previews cannot read storage. The day sheet remains. */
+      }
+    </script>
+    <script type="module" crossorigin src="./assets/index-Dwu2HExB.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-ChSiyWVk.css">
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <p>
+        The Saltcolumn Quarterly digital edition uses JavaScript for the issue index, the reading
+        room, and the demo subscription slip. Nothing on this page collects payment.
+      </p>
+    </noscript>
+  </body>
+</html>

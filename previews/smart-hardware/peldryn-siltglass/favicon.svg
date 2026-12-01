@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Peldryn datum mark">
+  <rect width="32" height="32" fill="#0E1013"/>
+  <path d="M6 16h20M16 6v20" stroke="#D5DDE3" stroke-width="1.5"/>
+  <circle cx="16" cy="16" r="3.5" fill="#F0A202"/>
+</svg>
